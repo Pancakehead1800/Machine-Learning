@@ -3,10 +3,7 @@ import random
 from enum import Enum
 from collections import namedtuple, deque
 import numpy as np
-
-pygame.init()
-#font = pygame.font.Font('arial.ttf', 25)
-font = pygame.font.SysFont('arial', 25)
+from .ui import GameView
 
 class Direction(Enum):
     RIGHT = 1
@@ -16,35 +13,33 @@ class Direction(Enum):
 
 Point = namedtuple('Point', 'x, y')
 
-# rgb colors
-WHITE = (255, 255, 255)
-RED = (200,0,0)
-BLUE1 = (0, 0, 255)
-BLUE2 = (0, 100, 255)
-BLACK = (0,0,0)
-
 BLOCK_SIZE = 20
 SPEED = 20
 
 class SnakeGameAI:
 
-    def __init__(self, w=320, h=240):
+    def __init__(self, w=320, h=240, headless=False):
+        if w < 6 * BLOCK_SIZE or h < 3 * BLOCK_SIZE or w % BLOCK_SIZE or h % BLOCK_SIZE:
+            raise ValueError("Board dimensions must be multiples of 20, at least 120 by 60.")
         self.w = w
         self.h = h
-        # init display
-        self.display = pygame.display.set_mode((self.w, self.h))
-        pygame.display.set_caption('Snake')
+        self.headless = headless
+        self.view = None if headless else GameView(w, h, BLOCK_SIZE)
         self.clock = pygame.time.Clock()
         self.render = True
-        self.reset()
+        self.games = 0
+        self.record = 0
+        self.mean_score = 0
         self.past_states = deque(maxlen=100)
+        self.reset()
 
 
     def reset(self):
         # init game state
         self.direction = Direction.RIGHT
 
-        self.head = Point(self.w/2, self.h/2)
+        self.head = Point((self.w // BLOCK_SIZE // 2) * BLOCK_SIZE,
+                          (self.h // BLOCK_SIZE // 2) * BLOCK_SIZE)
         self.snake = [self.head,
                       Point(self.head.x-BLOCK_SIZE, self.head.y),
                       Point(self.head.x-(2*BLOCK_SIZE), self.head.y)]
@@ -53,14 +48,14 @@ class SnakeGameAI:
         self.food = None
         self._place_food()
         self.frame_iteration = 0
+        self.past_states.clear()
 
 
     def _place_food(self):
-        x = random.randint(0, (self.w-BLOCK_SIZE )//BLOCK_SIZE )*BLOCK_SIZE
-        y = random.randint(0, (self.h-BLOCK_SIZE )//BLOCK_SIZE )*BLOCK_SIZE
-        self.food = Point(x, y)
-        if self.food in self.snake:
-            self._place_food()
+        occupied = set(self.snake)
+        empty = [Point(x, y) for x in range(0, self.w, BLOCK_SIZE)
+                 for y in range(0, self.h, BLOCK_SIZE) if Point(x, y) not in occupied]
+        self.food = random.choice(empty) if empty else None
 
     def reachable_space(self, start_point = None):
         if start_point is None:
@@ -70,11 +65,11 @@ class SnakeGameAI:
             return 0
         
         visited = set()
-        queue = [start_point]
+        queue = deque([start_point])
         res = 0
 
         while queue:
-            cur = queue.pop(0)
+            cur = queue.popleft()
             if cur in visited:
                 continue
 
@@ -92,13 +87,15 @@ class SnakeGameAI:
     def play_step(self, action):
         self.frame_iteration += 1
         # 1. collect user input
-        for event in pygame.event.get():
+        for event in ([] if self.headless else pygame.event.get()):
             if event.type == pygame.QUIT:
-                pygame.quit()
-                quit()
+                raise SystemExit
             if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    raise SystemExit
                 if event.key == pygame.K_SPACE:
                     self.render = not self.render
+                    self.view.draw(self, fast=not self.render)
 
         space_before = self.reachable_space()
         
@@ -121,11 +118,15 @@ class SnakeGameAI:
             self.score += 1
             reward = 10
             self._place_food()
+            if self.food is None:
+                if self.view:
+                    self.view.draw(self)
+                return reward, True, self.score
         else:
             self.snake.pop()
 
         # 5. check if looping or trapping
-        state = (self.head, self.snake, self.food)
+        state = (self.head, tuple(self.snake), self.food)
         if state in self.past_states:
             reward = -1
         else:
@@ -134,7 +135,7 @@ class SnakeGameAI:
             reward = -1
         
         # 6. update ui and clock
-        if self.render:
+        if self.render and self.view:
             self._update_ui()
             self.clock.tick(SPEED)
             
@@ -156,17 +157,7 @@ class SnakeGameAI:
 
 
     def _update_ui(self):
-        self.display.fill(BLACK)
-
-        for pt in self.snake:
-            pygame.draw.rect(self.display, BLUE1, pygame.Rect(pt.x, pt.y, BLOCK_SIZE, BLOCK_SIZE))
-            pygame.draw.rect(self.display, BLUE2, pygame.Rect(pt.x+4, pt.y+4, 12, 12))
-
-        pygame.draw.rect(self.display, RED, pygame.Rect(self.food.x, self.food.y, BLOCK_SIZE, BLOCK_SIZE))
-
-        text = font.render("Score: " + str(self.score), True, WHITE)
-        self.display.blit(text, [0, 0])
-        pygame.display.flip()
+        self.view.draw(self)
 
 
     def _move(self, action):
