@@ -1,11 +1,13 @@
 [project]
 name = "minesweeper"
 version = "0.1.0"
-description = "Add your description here"
+description = "A playable Minesweeper environment and a workspace for building your own AI"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.4.4",
     "pygame>=2.6.1",
-    "torch>=2.11.0",
 ]
+
+[project.optional-dependencies]
+learning = ["torch>=2.11.0"]
