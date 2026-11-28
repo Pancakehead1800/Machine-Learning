@@ -5,7 +5,7 @@ import random
 import numpy as np
 import pygame
 
-# ALGORY palette: neutral surfaces, restrained red, readable monospace data.
+
 BACKGROUND = "#0A0507"
 SURFACE = "#0F0A0D"
 SURFACE_ALT = "#141015"
