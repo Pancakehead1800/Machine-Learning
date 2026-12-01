@@ -1,5 +1,5 @@
-import neural_network_v1 as nn
-import neural_network_v2 as nn2
+import nn_v2 as nn
+import nn_v3 as nn2
 import numpy as np
 import drawing as drawing
 import pickle
