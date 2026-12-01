@@ -88,7 +88,14 @@ class Drawing:
         print("Training:")
         print("Label: ", self.curLabel)
         for i in range(5):
-            self.model.learn(0.01, [self.image.reshape(784, 1)], [self.curLabel])
+            self.model.learn(
+                lr=0.01,
+                images=[self.image.reshape(784, 1)],
+                labels=[self.curLabel],
+                epochs=10,
+                verbose=1,
+                add_noise=False
+            )
         self.render_ui()
 
 
@@ -136,7 +143,7 @@ class Drawing:
         # 1: render image
         for y in range(self.grid[0]):
             for x in range(self.grid[1]):
-                val = self.image[y][x] * 255
+                val = int(np.clip(self.image[y][x] * 255, 0, 255))
                 color = (val, val, val)
                 topLeftY = y * self.tileSize
                 topLeftX = x * self.tileSize
