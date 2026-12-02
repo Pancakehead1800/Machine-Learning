@@ -19,9 +19,9 @@ class PCA:
 
         # choose k principal vectors
         self.mu = mu
-        self.k = self.choose_k(mu=self.mu)
+        self.k = self._choose_k(mu=self.mu)
 
-    def choose_k(self, mu):
+    def _choose_k(self, mu):
             total_variance = np.trace(self.S_X)
             mu_total_variance = mu * total_variance
             k = np.searchsorted(np.cumsum(self.Lambda[:self.X.shape[1]]), mu_total_variance)+1
@@ -47,6 +47,6 @@ class PCA:
             axis.imshow(mean_digit, cmap="gray")
             axis.axis("off")
 
-    def to_principal_coordinates(self, X):
+    def transform(self, X):
         return (X - self.X_mean) @ self.Q[:, :self.k]
          

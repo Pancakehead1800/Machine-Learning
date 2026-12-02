@@ -1,7 +1,6 @@
 """ Binary Smooth-Margin SVM with Softplus """
 
 import numpy as np
-import matplotlib.pyplot as plt
 
 class BinarySVM:
     def __init__(self, n_features, lmbda=0.01, beta=5.0):
@@ -13,7 +12,7 @@ class BinarySVM:
         self.w = self.rng.standard_normal((n_features, 1)).astype(np.float32) * 0.1
         self.bias = 0.0
 
-    def forward(self, X):
+    def predict(self, X):
         return X @ self.w - self.bias
         
 
@@ -49,7 +48,7 @@ class BinarySVM:
         self.bias -= lr * nabla_b
 
     
-    def train(self, X, y, epochs=50, batch_size=128, lr=0.01, X_test=None, y_test=None):
+    def fit(self, X, y, epochs=50, batch_size=128, lr=0.01, X_test=None, y_test=None):
 
         history = {
             "train_loss": [],
@@ -57,9 +56,6 @@ class BinarySVM:
             "train_accuracy": [],
             "test_accuracy": [],
         }
-
-        y = y.reshape(-1, 1)
-        if y_test is not None: y_test = y_test.reshape(-1,1)
 
         # Log accuracy and loss before training
         if X_test is not None and y_test is not None:
@@ -112,7 +108,7 @@ class BinarySVM:
 
             total_loss += self.loss(X_batch, y_batch) * len(X_batch)
 
-            y_pred = self.forward(X_batch)
+            y_pred = self.predict(X_batch)
             correct += np.sum((y_pred > 0) == (y_batch == 1))
 
         mean_loss = total_loss / len(X)
@@ -139,15 +135,15 @@ class SVM:
         ]
 
     # turn X = (42000,784) into y_pred = (42000, 10)
-    def forward(self, X):
-        scores = [classifier.forward(X) for classifier in self.classifiers]
+    def predict(self, X):
+        scores = [classifier.predict(X) for classifier in self.classifiers]
         stacked_scores = np.hstack(scores)
         max_scores = stacked_scores.max(axis=1, keepdims=True)
         predictions = np.where(stacked_scores == max_scores, 1, 0)
         return predictions
 
     def evaluate(self, X, y):
-        predictions = self.forward(X)
+        predictions = self.predict(X)
 
         predicted_classes = np.argmax(predictions, axis=1)
         true_classes = np.argmax(y, axis=1)
@@ -155,17 +151,15 @@ class SVM:
         accuracy = np.mean(predicted_classes == true_classes)
         return accuracy
 
-    def train(self, X, y, epochs=50, batch_size=128, lr=0.01, X_test=None, y_test=None):
-        
-        # track histories for each binary classifier
-        history = {}
+    def fit(self, X, y, epochs=50, batch_size=128, lr=0.01, X_test=None, y_test=None, return_digit_history=False):
 
+        class_history = {}
         for k, classifier in enumerate(self.classifiers):
-            print(f"Training classifier for digit {k}")
+            print(f"Training classifier for class {k}")
 
             y_k = np.where(np.argmax(y, axis=1) == k, 1, -1).astype(np.float32).reshape(-1, 1)
             y_test_k = np.where(np.argmax(y_test, axis=1) == k, 1, -1).astype(np.float32).reshape(-1,1)
-            history[k] = classifier.train(
+            class_history[k] = classifier.fit(
                 X,
                 y_k,
                 epochs=epochs,
@@ -175,53 +169,18 @@ class SVM:
                 y_test=y_test_k,
             )
 
-        return history
+        full_history = self.class_to_full_history(class_history)
 
+        # return digit history as well if desired
+        if return_digit_history:
+            return full_history, class_history
+        return full_history
 
-# Alternate train() function for SVM to track histories directly
-# def train(self, X, y, epochs=50, batch_size=128, lr=0.01,
-#           X_test=None, y_test=None):
+    def class_to_full_history(self, class_history):
+        full_history = {}
 
-#     history = {
-#         "train_loss": [],
-#         "test_loss": [],
-#         "train_accuracy": [],
-#         "test_accuracy": [],
-#     }
+        for metric in ["train_loss", "test_loss", "train_accuracy", "test_accuracy"]:
+            histories = [class_history[k][metric] for k in class_history]
+            full_history[metric] = np.mean(histories, axis=0).tolist()
 
-#     y = y.reshape(-1, 1)
-
-#     if y_test is not None:
-#         y_test = y_test.reshape(-1, 1)
-
-#     for epoch in range(epochs):
-
-#         # Train each binary classifier for one epoch
-#         for k, classifier in enumerate(self.classifiers):
-#             y_k = np.where(y == k, 1, -1)
-
-#             classifier.train(
-#                 X, y_k,
-#                 epochs=1,
-#                 batch_size=batch_size,
-#                 lr=lr
-#             )
-
-#         # Evaluate overall multiclass model
-#         train_loss, train_acc = self.evaluate(X, y)
-
-#         history["train_loss"].append(train_loss)
-#         history["train_accuracy"].append(train_acc)
-
-#         if X_test is not None and y_test is not None:
-#             test_loss, test_acc = self.evaluate(X_test, y_test)
-
-#             history["test_loss"].append(test_loss)
-#             history["test_accuracy"].append(test_acc)
-
-#         print(
-#             f"Epoch {epoch + 1:2d} | "
-#             f"Train accuracy = {train_acc:.5%}"
-#         )
-
-#     return history
+        return full_history

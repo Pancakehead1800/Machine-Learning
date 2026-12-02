@@ -4,7 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 class NeuralNetwork:
-    def __init__(self, layers, activator="relu", loss="mse", lr=0.01, add_noise=False):
+    def __init__(self, layers, activator="relu", loss="mse", lr=0.01, add_noise=False, noise_level=0.01):
         # network dimensions
         self.layers  = layers
         self.biases  = []
@@ -12,10 +12,11 @@ class NeuralNetwork:
         # randomizer
         self.rng     = np.random.default_rng(seed=50)
         # hyperparameters and methods
-        self.lr        = lr
-        self.activator = activator
-        self.loss      = loss
-        self.add_noise = add_noise
+        self.lr          = lr
+        self.activator   = activator
+        self.loss        = loss
+        self.add_noise   = add_noise
+        self.noise_level = noise_level
 
         for L in range(len(layers)-1):
             in_dim  = layers[L]
@@ -34,7 +35,7 @@ class NeuralNetwork:
 
 
     # Forward passes / predictions
-    def forward_pass(self, x):
+    def predict(self, x):
         a = np.atleast_2d(x).T
         for layer, (W, b) in enumerate(zip(self.weights, self.biases)):
             z = W @ a + b
@@ -125,7 +126,11 @@ class NeuralNetwork:
     
 
     # Training with Gradient Descent
-    def train(self, X, y, epochs, batch_size, X_test=None, y_test=None):
+    def fit(self, X, y, epochs=100, batch_size=64, X_test=None, y_test=None, lr=None, add_noise=None, noise_level=None):
+
+        if lr is None: lr = self.lr
+        if add_noise is None: add_noise = self.add_noise
+        if noise_level is None: noise_level = self.noise_level
 
         history = {
             "train_loss": [],
@@ -190,7 +195,7 @@ class NeuralNetwork:
         for i in range(0, len(X), batch_size):
             X_batch = X[i:i+batch_size]
             y_batch = y[i:i+batch_size]
-            probs = self.forward_pass(X_batch)
+            probs = self.predict(X_batch)
 
             total_loss += len(y_batch) * self._loss(probs, y_batch.T, self.loss)
             correct += np.count_nonzero(probs.argmax(axis=0) == y_batch.argmax(axis=1))
