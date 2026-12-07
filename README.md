@@ -14,10 +14,9 @@ The algorithms were tested on the **MNIST** dataset.
 
 Conventions I will try to use:
 - `fit(X,y)`Learn from data	(Supervised models)
-- `fit(X)` Learn from data	(Unsupervised models)
 - `predict(X)` Generate predictions (Classifiers and regressors)
 - `transform(X)` Transform input data (Transformers, like PCA)
-- `score(X, y)` Evaluate model (Supervised models)
+- `evaluate(X, y)` Evaluate model (Supervised models)
 
 #### **Resume Description:**
 **MNIST Digit Classification | NumPy**
@@ -25,7 +24,7 @@ Conventions I will try to use:
 - Evaluated both classifiers on 8,400 held-out MNIST images, achieving 92.69% accuracy with the neural network and 90.44% with the SVM.
 
 
-## **[Analysis-on-Procrastination](/Analysis-on-Procrastination/)**
+## **[Analysis-on-Procrastination](https://github.com/Pancakehead1800/Analysis-on-Procrastination)**
 
 I needed to learn machine learning, and hence, this project was created. This was one of my earlier projects, done (I believe) in summer 2026. 
 

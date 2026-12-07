@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/xpu--extra-index-url https://download.pytorch.org/whl/xpu
 numpy
 pandas
 pygame
@@ -5,3 +6,4 @@ torch
 torchvision
 matplotlib
 scikit-learn
+seaborn
