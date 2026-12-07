@@ -35,24 +35,24 @@ class NeuralNetwork:
 
 
     # Forward passes / predictions
-    def predict(self, x):
-        a = np.atleast_2d(x).T
+    def predict(self, X_batch):
+        A = np.atleast_2d(X_batch).T
         for layer, (W, b) in enumerate(zip(self.weights, self.biases)):
-            z = W @ a + b
+            Z = W @ A + b
             if layer < len(self.weights)-1:
-                a = self._activation(z, self.activator)
+                A = self._activation(Z, self.activator)
             else:
-                a = self._softmax(z)
-        return a
+                A = self._softmax(Z)
+        return A
 
-    def _activation(self, z, method):
+    def _activation(self, Z, method):
         if method == "relu":
-            return np.maximum(z, 0)
+            return np.maximum(Z, 0)
         elif method == "sigmoid":
-            return 1 / (1 + np.exp(-z))
+            return 1 / (1 + np.exp(-Z))
 
-    def _softmax(self, z):
-        shifted = z - np.max(z, axis=0)
+    def _softmax(self, Z):
+        shifted = Z - np.max(Z, axis=0)
         exp_z = np.exp(shifted)
         return exp_z / np.sum(exp_z, axis=0)
 
