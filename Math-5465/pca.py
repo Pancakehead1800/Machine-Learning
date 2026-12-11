@@ -7,7 +7,7 @@ class PCA:
     def __init__(self, X, mu=0.95):
         # Create covariance
         self.X = X
-        self.X_mean = X.mean(axis=0)
+        self.X_mean = np.mean(X, axis=0)
         X_centered = X - self.X_mean
         self.S_X = X_centered.T @ X_centered
 
@@ -19,34 +19,16 @@ class PCA:
 
         # choose k principal vectors
         self.mu = mu
-        self.k = self._choose_k(mu=self.mu)
+        self.d = self._choose_d(mu=self.mu)
+         
 
-    def _choose_k(self, mu):
+    def _choose_d(self, mu):
             total_variance = np.trace(self.S_X)
             mu_total_variance = mu * total_variance
-            k = np.searchsorted(np.cumsum(self.Lambda[:self.X.shape[1]]), mu_total_variance)+1
-            self.k = k
-            return self.k
-
-    def plot_eigendigits(self, num_vecs=24):
-        # Plot the eigen-digits
-        figure, axes = plt.subplots(4, 6, figsize=(6, 4))
-        figure.suptitle("Eigen-digits")
-
-        for idx, axis in enumerate(axes.flat):
-            eigendigit = self.Q[:, idx].reshape(28, 28)
-            axis.imshow(eigendigit, cmap="gray")
-            axis.axis("off")
-
-    def plot_mean_vectors(self, y):
-        figure, axes = plt.subplots(2, 5, figsize=(5,2))
-        figure.suptitle("Mean digits")
-
-        for idx, axis in enumerate(axes.flat):
-            mean_digit = self.X[np.argmax(y, axis=1)==idx, :].mean(axis=0).reshape(28,28)
-            axis.imshow(mean_digit, cmap="gray")
-            axis.axis("off")
+            d = np.searchsorted(np.cumsum(self.Lambda[:self.X.shape[1]]), mu_total_variance)+1
+            self.d = d
+            return self.d
 
     def transform(self, X):
-        return (X - self.X_mean) @ self.Q[:, :self.k]
+        return (X - self.X_mean) @ self.Q[:, :self.d]
          

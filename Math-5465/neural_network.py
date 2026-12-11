@@ -126,7 +126,7 @@ class NeuralNetwork:
     
 
     # Training with Gradient Descent
-    def fit(self, X, y, epochs=100, batch_size=64, X_test=None, y_test=None, lr=None, add_noise=None, noise_level=None):
+    def fit(self, X, y, epochs=100, batch_size=64, X_test=None, y_test=None, lr=None, add_noise=None, noise_level=None, verbose=False):
 
         if lr is None: lr = self.lr
         if add_noise is None: add_noise = self.add_noise
@@ -151,12 +151,12 @@ class NeuralNetwork:
                 y_batch = y[i:i+batch_size]
 
                 # add noise if desired
-                if self.add_noise:
-                    X_batch = self._add_noise(X_batch, noise_level=0.1)
+                if add_noise:
+                    X_batch = self._add_noise(X_batch, noise_level=noise_level)
 
                 # stochastic gradient descent
                 # TODO: we may change lr to not be constant
-                self.gradient_descent(X_batch, y_batch, self.lr)
+                self.gradient_descent(X_batch, y_batch, lr)
 
             # evaluate if desired at this epoch
             if X_test is not None and y_test is not None:
@@ -168,7 +168,7 @@ class NeuralNetwork:
                 history["train_accuracy"].append(train_accuracy)
                 history["test_accuracy"].append(test_accuracy)
 
-                print(f"Epoch {epoch + 1:2d} | training accuracy = {train_accuracy:.5%} | testing accuracy = {test_accuracy:.5%}")
+                if verbose: print(f"Epoch {epoch + 1:2d} | training accuracy = {train_accuracy:.5%} | testing accuracy = {test_accuracy:.5%}")
 
         return history
 
